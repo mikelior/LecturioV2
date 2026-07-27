@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="application-name" content="Lecturio">
+<meta name="apple-mobile-web-app-title" content="Lecturio">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Lecturio V19</title>
+<style>
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #14bfcb;
+  color: #000000;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- HEADER ---------- */
+header {
+  background: #000000;
+  color: #ffffff;
+  padding-top: max(15px, env(safe-area-inset-top));
+  padding-right: max(15px, env(safe-area-inset-right));
+  padding-bottom: 15px;
+  padding-left: max(15px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 6px rgba(12,130,75,0.3);
+  flex: 0 0 auto;
+}
+
+.main-stats {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.stat-block {
+  text-align: center;
+  background: #000000;
+  border-radius: 10px;
+  padding: 10px 15px;
+  min-width: 120px;
+  box-shadow: inset 0 0 5px rgba(255,255,255,0.1);
+}
+
+.stat-title {
+  font-size: 15px;
+  opacity: 1;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: normal;
+  color: #ffffff;
+}
+
+#goal-input {
+  width: 100px;
+  text-align: center;
+  border-radius: 5px;
+  border: none;
+  padding: 5px;
+  font-size: 16px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+#showCommentsBtn, #scrollTodayBtn, #yearSelect {
+  background: #1721a2;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+#yearSelect { background: #444; }
+
+/* Progress bar */
+#progress-container {
+  width: 100%;
+  height: 25px;
+  background: #555;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  transition: width 0.4s;
+}
+
+#progress-text-pages {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  text-align: center;
+  font-weight: bold;
+  font-size: 13px;
+  line-height: 25px;
+  color: white;
+}
+
+#progress-text-percent {
+  position: absolute;
+  left: 25%;
+  transform: translateX(-50%);
+  top: 0;
+  font-weight: bold;
+  font-size: 13px;
+  line-height: 25px;
+  color: white;
+  text-align: left;
+}
+
+/* ---------- CALENDAR ---------- */
+#calendar {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.month {
+  margin: 10px;
+  padding: 10px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.month h2 {
+  text-align: center;
+  margin-bottom: 5px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 5;
+  padding-top: 5px;
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 5px;
+  background: #fafafa;
+  min-height: 60px;
+  position: relative;
+}
+.day.weekend span { color: red; font-weight: bold; }
+.day.today {
+  border: 2px solid #f0c000;
+  box-shadow: 0 0 6px #f0c000;
+  font-weight: bold;
+}
+.day input { width: 40px; text-align: center; margin-top: 5px; }
+.day .comment-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: #007bff;
+  color: white;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.month-total { text-align: center; margin-top: 5px; font-weight: bold; }
+
+/* ---------- MODAL ---------- */
+#commentsModal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+}
+#commentsModalContent {
+  background: white;
+  width: 80%;
+  max-width: 600px;
+  max-height: 80%;
+  margin: 50px auto;
+  padding: 20px;
+  border-radius: 10px;
+  overflow-y: auto;
+}
+#closeModal {
+  float: right;
+  font-weight: bold;
+  cursor: pointer;
+}
+.comment-entry {
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 5px;
+}
+.comment-date {
+  font-weight: bold;
+}
+
+/* ---------- CHART ---------- */
+.chart-container { margin: 20px; }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 600px) {
+  .main-stats {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stat-block {
+    width: 100%;
+  }
+}
+
+/* SweetAlert personnalisation */
+.swal-reading-popup {
+  border-radius: 10px;
+  padding: 20px;
+  font-family: sans-serif;
+}
+
+.swal-reading-confirm {
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.swal-reading-cancel {
+  border-radius: 6px;
+}
+
+/* ---------- HEATMAP ---------- */
+
+#heatmap-container{
+  background:white;
+  margin:10px;
+  padding:15px;
+  border-radius:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+.heatmap-grid{
+  display:grid;
+  grid-template-columns:repeat(53,14px);
+  grid-template-rows:repeat(7,14px);
+  gap:3px;
+  justify-content:center;
+}
+
+.heatmap-day{
+  width:14px;
+  height:14px;
+  border-radius:3px;
+  background:#ebedf0;
+  transition:transform 0.15s;
+}
+
+.heatmap-day:hover{
+  transform:scale(1.2);
+}
+
+
+button, select, input {
+  font: inherit;
+}
+
+button, select {
+  min-height: 36px;
+  touch-action: manipulation;
+}
+
+.day input {
+  font-size: 16px;
+  min-height: 32px;
+}
+
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .main-stats {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .stat-block {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
+  }
+
+  .stat-title {
+    font-size: 12px;
+  }
+
+  .stat-value {
+    font-size: 18px;
+  }
+
+  #goal-input {
+    width: 70px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .month {
+    margin: 8px;
+    padding: 8px;
+  }
+
+  .days-grid {
+    gap: 3px;
+  }
+
+  .day {
+    min-height: 56px;
+    padding: 3px;
+  }
+
+  .day input {
+    width: 36px;
+    box-sizing: border-box;
+  }
+
+  #commentsModalContent,
+  #statsModalContent {
+    width: auto !important;
+    max-width: none !important;
+    margin: max(12px, env(safe-area-inset-top)) 12px 12px !important;
+    max-height: calc(100dvh - 36px) !important;
+    box-sizing: border-box;
+  }
+}
+
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<!-- SweetAlert2 for multi-line comments -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body>
+
+<div id="fileProtocolWarning" style="
+  display:none;
+  position:fixed;
+  left:12px;
+  right:12px;
+  bottom:max(12px, env(safe-area-inset-bottom));
+  z-index:99999;
+  background:#fff3cd;
+  color:#5f4800;
+  border:1px solid #ffe69c;
+  border-radius:10px;
+  padding:12px;
+  font-size:14px;
+  box-shadow:0 3px 14px rgba(0,0,0,.25);
+">
+  <b>Lecturio doit être ouvert depuis une adresse HTTPS.</b><br>
+  Sur iPhone, l'ouverture directe du fichier depuis Documents/Fichiers ne permet pas le fonctionnement complet de l'application.
+</div>
+
+<header>
+  <div class="top-row main-stats">
+    <div class="stat-block">
+      <div class="stat-title">Total Année</div>
+      <div id="year-total" class="stat-value">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-title">Total Mois</div>
+      <div id="month-total" class="stat-value">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-title">Objectif Annuel</div>
+      <input id="goal-input" type="number" inputmode="numeric" min="100" value="3650">
+    </div>
+  </div>
+
+  <div class="top-row controls">
+    <button id="showStatsBtn" style="background:#7B2CBF;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">
+      Statistiques
+    </button>
+    <button id="showCommentsBtn">Commentaires</button>
+    <button id="scrollTodayBtn">Aller à Aujourd'hui</button>
+
+<button id="toggleHeatmapBtn">
+Heatmap ON
+</button>
+
+<button id="backupMenuBtn">
+Backup
+</button>
+
+<input type="file" id="importFile" accept=".json" style="display:none">
+
+<select id="yearSelect"></select>
+</div>
+
+  <div id="progress-container">
+    <div id="progress-bar"></div>
+    <div id="progress-text-pages"></div>
+    <div id="progress-text-percent"></div>
+  </div>
+</header>
+
+<main id="calendar"></main>
+
+<!-- Modal for comments -->
+<div id="commentsModal">
+  <div id="commentsModalContent">
+    <span id="closeModal">X</span>
+    <h2>Commentaires</h2>
+
+<div style="margin-bottom:15px">
+
+<button onclick="exportExcel(false)">
+📊 Excel (sans jours inactifs)
+</button>
+
+<button onclick="exportExcel(true)">
+📊 Excel (avec jours inactifs)
+</button>
+
+<br><br>
+
+<button onclick="exportPDF(false)">
+📄 PDF (sans jours inactifs)
+</button>
+
+<button onclick="exportPDF(true)">
+📄 PDF (avec jours inactifs)
+</button>
+
+</div>
+
+<div id="commentsList"></div>
+  </div>
+</div>
+
+<!-- Modal for statistics -->
+<div id="statsModal" style="display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.7);">
+  <div id="statsModalContent" style="background:white;width:80%;max-width:600px;max-height:80%;margin:50px auto;padding:20px;border-radius:10px;overflow-y:auto;">
+    <span id="closeStatsModal" style="float:right;font-weight:bold;cursor:pointer;">X</span>
+    <h2>Statistiques Année <span id="statsYear"></span></h2>
+    <div id="statsContent" style="margin-top:15px;">
+      <p><b>Pages totales :</b> <span id="stat-totalPages">0</span></p>
+      <p><b>Moyenne pages / jour :</b> <span id="stat-averagePerDay">0</span></p>
+      <p><b>Moyenne pages / jour actif :</b> <span id="stat-averageActive">0</span></p>
+      <p><b>Meilleur jour :</b> <span id="stat-bestDay">0</span></p>
+      <p><b>Meilleur mois :</b> <span id="stat-bestMonth">0</span></p>
+      <p><b>Streak actuel :</b> <span id="stat-currentStreak">0</span></p>
+      <p><b>Streak max :</b> <span id="stat-maxStreak">0</span></p>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Stats Modal ---
+const statsModal = document.getElementById("statsModal");
+const closeStatsModal = document.getElementById("closeStatsModal");
+const showStatsBtn = document.getElementById("showStatsBtn");
+
+function calculateStats() {
+
+  // ==============================
+  // TOTAL ANNÉE
+  // ==============================
+
+  const totalPagesYear =
+    Object.values(pagesData)
+      .reduce((sum, val) => sum + val, 0);
+
+
+  // ==============================
+  // TOTAL MOIS ACTUEL
+  // ==============================
+
+  const currentMonth = now.getMonth();
+
+  let totalPagesMonth = 0;
+
+  Object.entries(pagesData).forEach(([key, val]) => {
+
+    const date = new Date(key);
+
+    if (
+      date.getFullYear() === selectedYear &&
+      date.getMonth() === currentMonth
+    ) {
+      totalPagesMonth += val;
+    }
+
+  });
+
+
+  // ==============================
+  // MOYENNES
+  // ==============================
+
+  const activeDays =
+    Object.values(pagesData)
+      .filter(v => v > 0)
+      .length;
+
+  let daysForAverage;
+
+  // Année actuelle :
+  // moyenne du 1er janvier jusqu'à aujourd'hui
+  if (selectedYear === now.getFullYear()) {
+
+    const startOfYear =
+      new Date(selectedYear, 0, 1);
+
+    daysForAverage =
+      Math.floor(
+        (now - startOfYear) /
+        (1000 * 60 * 60 * 24)
+      ) + 1;
+
+  }
+
+  // Année passée :
+  // moyenne sur toute l'année
+  else if (selectedYear < now.getFullYear()) {
+
+    daysForAverage =
+      isLeap(selectedYear) ? 366 : 365;
+
+  }
+
+  // Année future
+  else {
+
+    daysForAverage = 0;
+
+  }
+
+  const averagePerDay =
+    daysForAverage > 0
+      ? (totalPagesYear / daysForAverage).toFixed(2)
+      : 0;
+
+  const averageActive =
+    activeDays > 0
+      ? (totalPagesYear / activeDays).toFixed(2)
+      : 0;
+
+// ==============================
+// POURCENTAGE DE JOURS ACTIFS
+// ==============================
+
+const activeDaysPercent =
+  daysForAverage > 0
+    ? (activeDays / daysForAverage) * 100
+    : 0;
+
+// ==============================
+// OBJECTIF THÉORIQUE À 10 PAGES / JOUR
+// ==============================
+
+let expectedPagesAt10PerDay = 0;
+
+if (selectedYear === now.getFullYear()) {
+
+  // Année actuelle :
+  // nombre de jours écoulés depuis le 1er janvier, aujourd'hui inclus
+  expectedPagesAt10PerDay = daysForAverage * 10;
+
+}
+else if (selectedYear < now.getFullYear()) {
+
+  // Année passée :
+  // 10 pages pour chaque jour de l'année
+  expectedPagesAt10PerDay =
+    (isLeap(selectedYear) ? 366 : 365) * 10;
+
+}
+else {
+
+  // Année future
+  expectedPagesAt10PerDay = 0;
+
+}
+
+// ==============================
+// AVANCE / RETARD SUR 10 PAGES PAR JOUR
+// ==============================
+
+const differenceFrom10PerDay =
+  totalPagesYear - expectedPagesAt10PerDay;
+  
+  // Équivalent en jours d'avance ou de retard
+const differenceDaysFrom10PerDay =
+  differenceFrom10PerDay / 10;
+
+  // ==============================
+  // MEILLEUR JOUR
+  // ==============================
+
+  let bestDay = "—";
+
+  const readingDays =
+    Object.entries(pagesData)
+      .filter(([key, pages]) => pages > 0);
+
+  if (readingDays.length > 0) {
+
+    const [bestDayKey, bestDayPages] =
+      readingDays.reduce((best, current) =>
+        current[1] > best[1]
+          ? current
+          : best
+      );
+
+    const bestDayDate =
+      new Date(bestDayKey + "T12:00:00");
+
+    const formattedDate =
+      bestDayDate.toLocaleDateString(
+        "fr-FR",
+        {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }
+      );
+
+    bestDay =
+      `${formattedDate} (${bestDayPages} pages)`;
+
+  }
+
+
+  // ==============================
+  // MEILLEUR MOIS
+  // ==============================
+
+  const monthTotals =
+    Array(12).fill(0);
+
+  Object.entries(pagesData)
+    .forEach(([key, val]) => {
+
+      const date = new Date(key);
+
+      if (
+        date.getFullYear() === selectedYear
+      ) {
+        monthTotals[date.getMonth()] += val;
+      }
+
+    });
+
+  let bestMonth = "—";
+
+  if (totalPagesYear > 0) {
+
+    const highestMonthTotal =
+      Math.max(...monthTotals);
+
+    const bestMonthIndex =
+      monthTotals.indexOf(
+        highestMonthTotal
+      );
+
+    const monthName =
+      new Date(
+        selectedYear,
+        bestMonthIndex,
+        1
+      ).toLocaleString(
+        "fr-FR",
+        {
+          month: "long"
+        }
+      );
+
+    bestMonth =
+      `${monthName} (${highestMonthTotal} pages)`;
+
+  }
+
+
+  // ==============================
+  // MEILLEUR STREAK
+  // ==============================
+
+  let maxStreak = 0;
+  let tempStreak = 0;
+
+  const start =
+    new Date(selectedYear, 0, 1);
+
+  const totalDays =
+    isLeap(selectedYear)
+      ? 366
+      : 365;
+
+  for (
+    let i = 0;
+    i < totalDays;
+    i++
+  ) {
+
+    const d =
+      new Date(start);
+
+    d.setDate(
+      start.getDate() + i
+    );
+
+    const key =
+      d.getFullYear() + "-" +
+      String(
+        d.getMonth() + 1
+      ).padStart(2, "0") + "-" +
+      String(
+        d.getDate()
+      ).padStart(2, "0");
+
+    const pages =
+      pagesData[key] || 0;
+
+    if (pages > 0) {
+
+      tempStreak++;
+
+      if (
+        tempStreak > maxStreak
+      ) {
+        maxStreak =
+          tempStreak;
+      }
+
+    } else {
+
+      tempStreak = 0;
+
+    }
+
+  }
+
+
+  // ==============================
+// STREAK ACTUEL - MODE FORGIVING
+// ==============================
+
+let currentStreak = 0;
+let streakDate = null;
+
+// Année actuelle
+if (selectedYear === now.getFullYear()) {
+
+  // Date d'aujourd'hui
+  const today = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+
+  const todayKey =
+    today.getFullYear() + "-" +
+    String(today.getMonth() + 1).padStart(2, "0") + "-" +
+    String(today.getDate()).padStart(2, "0");
+
+  const pagesToday = pagesData[todayKey] || 0;
+
+  // Si on a déjà lu aujourd'hui,
+  // le streak commence à aujourd'hui.
+  if (pagesToday > 0) {
+
+    streakDate = new Date(today);
+
+  }
+
+  // Sinon, on laisse le streak d'hier encore actif.
+  else {
+
+    streakDate = new Date(today);
+    streakDate.setDate(streakDate.getDate() - 1);
+
+  }
+
+}
+
+// Année passée :
+// on regarde le streak qui existait à la fin de l'année.
+else if (selectedYear < now.getFullYear()) {
+
+  streakDate = new Date(
+    selectedYear,
+    11,
+    31
+  );
+
+}
+
+// Année future
+else {
+
+  streakDate = null;
+
+}
+
+
+// Compter les jours consécutifs en remontant dans le temps
+if (streakDate) {
+
+  while (
+    streakDate.getFullYear() === selectedYear
+  ) {
+
+    const key =
+      streakDate.getFullYear() + "-" +
+      String(streakDate.getMonth() + 1).padStart(2, "0") + "-" +
+      String(streakDate.getDate()).padStart(2, "0");
+
+    const pages = pagesData[key] || 0;
+
+    if (pages > 0) {
+
+      currentStreak++;
+
+    } else {
+
+      break;
+
+    }
+
+    // Reculer d'un jour
+    streakDate.setDate(
+      streakDate.getDate() - 1
+    );
+
+  }
+
+}
+
+
+  // ==============================
+  // OBJECTIF ANNUEL
+  // ==============================
+
+  const goalInput =
+    document.getElementById(
+      "goal-input"
+    );
+
+  const yearlyGoal =
+    Number(goalInput.value) ||
+    3650;
+
+  const progress =
+    `${totalPagesYear} / ${yearlyGoal}`;
+
+// Pages restantes pour atteindre l'objectif
+const pagesRemaining =
+  Math.max(yearlyGoal - totalPagesYear, 0);
+
+// ==============================
+// RYTHME NÉCESSAIRE POUR ATTEINDRE L'OBJECTIF
+// ==============================
+
+let daysRemaining = 0;
+let requiredPagesPerDay = 0;
+
+if (selectedYear === now.getFullYear()) {
+
+  const endOfYear =
+    new Date(selectedYear, 11, 31);
+
+  const today =
+    new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    );
+
+  // Aujourd'hui est inclus dans les jours disponibles
+  daysRemaining =
+    Math.floor(
+      (endOfYear - today) /
+      (1000 * 60 * 60 * 24)
+    ) + 1;
+
+  requiredPagesPerDay =
+    daysRemaining > 0
+      ? pagesRemaining / daysRemaining
+      : 0;
+
+}
+
+if (pagesRemaining === 0) {
+  requiredPagesPerDay = 0;
+}
+
+  // ==============================
+  // RETOUR DES STATISTIQUES
+  // ==============================
+
+  return {
+
+    totalPagesMonth,
+    totalPagesYear,
+    progress,
+    averagePerDay,
+    averageActive,
+    bestDay,
+    bestMonth,
+    currentStreak,
+    maxStreak,
+    expectedPagesAt10PerDay,
+    differenceFrom10PerDay,
+    differenceDaysFrom10PerDay,
+    activeDays,
+    activeDaysPercent,
+    daysForAverage,
+    pagesRemaining,
+    daysRemaining,
+    requiredPagesPerDay
+
+  };
+
+}
+
+showStatsBtn.addEventListener("click", () => {
+  const stats = calculateStats();
+  document.getElementById("statsYear").textContent = selectedYear;
+  document.getElementById("statsContent").innerHTML = `
+    <p><b>Pages totales lues ce mois:</b> ${stats.totalPagesMonth}</p>
+    <p><b>Pages totales lues cette année:</b> ${stats.totalPagesYear}</p>
+    <p><b>Pages théoriques à 10 pages / jour:</b> ${stats.expectedPagesAt10PerDay}</p>
+ <p>
+  <b>Avance / retard sur 10 pages / jour:</b>
+  ${
+    stats.differenceFrom10PerDay > 0
+      ? `+${stats.differenceFrom10PerDay} pages d'avance 
+         (${stats.differenceDaysFrom10PerDay.toLocaleString("fr-FR", {
+           maximumFractionDigits: 1
+         })} jours d'avance)`
+      : stats.differenceFrom10PerDay < 0
+        ? `${Math.abs(stats.differenceFrom10PerDay)} pages de retard 
+           (${Math.abs(stats.differenceDaysFrom10PerDay).toLocaleString("fr-FR", {
+             maximumFractionDigits: 1
+           })} jours de retard)`
+        : `Exactement dans le rythme`
+  }
+</p>
+    <p><b>Progression total lu / objectif:</b> ${stats.progress}</p>
+    <p><b>Pages restantes pour l'objectif:</b> ${stats.pagesRemaining}</p>
+    <p>
+  <b>Rythme nécessaire pour atteindre l'objectif:</b>
+  ${
+    stats.pagesRemaining === 0
+      ? `Objectif atteint 🎉`
+      : `${stats.requiredPagesPerDay.toLocaleString("fr-FR", {
+          maximumFractionDigits: 1
+        })} pages / jour`
+  }
+</p>
+    <p>
+  <b>Jours de lecture:</b>
+  ${stats.activeDays} / ${stats.daysForAverage}
+  (${stats.activeDaysPercent.toLocaleString("fr-FR", {
+    maximumFractionDigits: 1
+  })}%)
+</p>
+    <p><b>Moyenne pages / jour:</b> ${stats.averagePerDay}</p>
+    <p><b>Moyenne pages / jour actif:</b> ${stats.averageActive}</p>
+    <p><b>Meilleur jour:</b> ${stats.bestDay}</p>
+    <p><b>Meilleur mois:</b> ${stats.bestMonth}</p>
+    <p><b>Streak actuel:</b> ${stats.currentStreak}</p>
+    <p><b>Meilleur streak:</b> ${stats.maxStreak}</p>
+  `;
+  statsModal.style.display = "block";
+});
+
+closeStatsModal.addEventListener("click",()=> statsModal.style.display="none");
+window.addEventListener("click",(e)=>{ if(e.target==statsModal) statsModal.style.display="none"; });
+const calendar = document.getElementById("calendar");
+const progressBar = document.getElementById("progress-bar");
+const progressTextPages = document.getElementById("progress-text-pages");
+const progressTextPercent = document.getElementById("progress-text-percent");
+const yearSelect = document.getElementById("yearSelect");
+
+const now = new Date();
+
+function safeStorageGet(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch (err) {
+    console.warn("Stockage indisponible:", err);
+    return fallback;
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err) {
+    console.warn("Impossible d'enregistrer:", err);
+    return false;
+  }
+}
+
+async function requestPersistentStorage() {
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      await navigator.storage.persist();
+    }
+  } catch (err) {
+    console.warn("Stockage persistant non disponible:", err);
+  }
+}
+
+function isLeap(y) { return (y%4===0 && y%100!==0) || y%400===0; }
+
+let allData = {};
+let commentsData = {};
+try { allData = JSON.parse(safeStorageGet("pagesByYear", "{}")) || {}; } catch(e) { allData = {}; }
+try { commentsData = JSON.parse(safeStorageGet("commentsByYear", "{}")) || {}; } catch(e) { commentsData = {}; }
+let selectedYear = now.getFullYear();
+
+let pagesData = {};
+let commentsYear = {};
+let lineChart, barChart;
+let heatmapEnabled = safeStorageGet("heatmapEnabled");
+
+if(heatmapEnabled === null){
+  heatmapEnabled = true;
+}else{
+  heatmapEnabled = heatmapEnabled === "true";
+}
+
+function saveData() {
+  allData[selectedYear] = pagesData;
+  safeStorageSet("pagesByYear", JSON.stringify(allData));
+  commentsData[selectedYear] = commentsYear;
+  safeStorageSet("commentsByYear", JSON.stringify(commentsData));
+}
+
+// -------- TOTAL UPDATE --------
+function updateTotal() {
+  const totalPages = Object.values(pagesData).reduce((a,b)=>a+b,0);
+  document.getElementById("year-total").textContent = totalPages;
+
+  const currentMonth = now.getMonth();
+  let monthTotal = 0;
+  Object.entries(pagesData).forEach(([key, val]) => {
+    const date = new Date(key);
+    if (date.getFullYear() === selectedYear && date.getMonth() === currentMonth) {
+      monthTotal += val;
+    }
+  });
+  document.getElementById("month-total").textContent = monthTotal;
+
+  const goalInput = document.getElementById("goal-input");
+  const yearlyGoal = Number(goalInput.value) || 3650;
+  safeStorageSet("readingGoal", yearlyGoal);
+
+  const percent = Math.min((totalPages / yearlyGoal) * 100, 100);
+  progressBar.style.width = percent + "%";
+  progressTextPages.textContent = `${totalPages} / ${yearlyGoal} pages`;
+  progressTextPercent.textContent = `${Math.round(percent)}%`;
+}
+
+const savedGoal = safeStorageGet("readingGoal");
+document.addEventListener("DOMContentLoaded", () => {
+  if (savedGoal) {
+    const goalInput = document.getElementById("goal-input");
+    if (goalInput) goalInput.value = savedGoal;
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "goal-input") {
+    updateTotal();
+  }
+});
+
+// -------- CALENDAR --------
+function isWeekend(y,m,d){
+  const date=new Date(y,m,d);
+  return date.getDay()===0 || date.getDay()===6;
+}
+
+/* ==============================
+EXPORT DONNEES ANNUELLES
+============================== */
+
+function collectYearData(includeInactive){
+
+  const rows=[]
+
+  const start=new Date(selectedYear,0,1)
+
+  const days=isLeap(selectedYear)?366:365
+
+  for(let i=0;i<days;i++){
+
+    const d=new Date(start)
+
+    d.setDate(start.getDate()+i)
+
+    const key=
+      d.getFullYear()+"-"+
+      String(d.getMonth()+1).padStart(2,'0')+"-"+
+      String(d.getDate()).padStart(2,'0')
+
+    const pages=pagesData[key]||0
+    const comment=commentsYear[key]||""
+
+    const inactive=(pages===0 && comment==="")
+
+    if(!includeInactive && inactive) continue
+
+    rows.push({
+      date:key,
+      pages:pages,
+      comment:comment
+    })
+
+  }
+
+  return rows
+
+}
+
+
+/* ==============================
+EXPORT EXCEL
+============================== */
+
+function exportExcel(includeInactive){
+
+  if (typeof XLSX === "undefined") {
+    alert("Le module Excel n'a pas pu être chargé. Vérifiez la connexion Internet puis rechargez la page.");
+    return;
+  }
+
+  const rows=collectYearData(includeInactive)
+
+  if(rows.length===0){
+    alert("Aucune donnée")
+    return
+  }
+
+  const formatted=rows.map(r=>({
+    Date:r.date,
+    Pages:r.pages,
+    Commentaire:r.comment
+  }))
+
+  const ws=XLSX.utils.json_to_sheet(formatted)
+  const wb=XLSX.utils.book_new()
+
+  XLSX.utils.book_append_sheet(wb,ws,"Lecture")
+
+  XLSX.writeFile(wb,`Lecture_${selectedYear}.xlsx`)
+
+}
+
+
+/* ==============================
+EXPORT PDF
+============================== */
+
+function exportPDF(includeInactive){
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("Le module PDF n'a pas pu être chargé. Vérifiez la connexion Internet puis rechargez la page.");
+    return;
+  }
+
+  const rows=collectYearData(includeInactive)
+
+  if(rows.length===0){
+    alert("Aucune donnée")
+    return
+  }
+
+  const {jsPDF}=window.jspdf
+
+  const doc=new jsPDF()
+
+  doc.setFontSize(18)
+
+  doc.text(`Journal de lecture ${selectedYear}`,14,20)
+
+  const table=rows.map(r=>[
+    r.date,
+    r.pages,
+    r.comment
+  ])
+
+  doc.autoTable({
+
+    startY:30,
+
+    head:[["Date","Pages","Commentaire"]],
+
+    body:table,
+
+    styles:{
+      fontSize:9
+    },
+
+    columnStyles:{
+      0:{cellWidth:35},
+      1:{cellWidth:20},
+      2:{cellWidth:'auto'}
+    }
+
+  })
+
+  doc.save(`Lecture_${selectedYear}.pdf`)
+
+}
+
+
+
+function renderCalendar() {
+  calendar.innerHTML = "";
+  pagesData = allData[selectedYear] || {};
+  commentsYear = commentsData[selectedYear] || {};
+
+const maxPages = Math.max(1,...Object.values(pagesData));
+
+  for(let month=0; month<12; month++){
+    const monthDiv = document.createElement("div");
+    monthDiv.className="month";
+    const monthName=new Date(selectedYear,month,1).toLocaleString("fr-FR",{month:"long"});
+    const monthTitle=document.createElement("h2");
+    monthTitle.textContent=`${monthName} ${selectedYear}`;
+    monthDiv.appendChild(monthTitle);
+    const daysGrid=document.createElement("div");
+    daysGrid.className="days-grid";
+
+    const dayNames=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+    dayNames.forEach(dn=>{
+      const headerDiv=document.createElement("div");
+      headerDiv.textContent=dn;
+      headerDiv.style.fontWeight="bold";
+      headerDiv.style.textAlign="center";
+      daysGrid.appendChild(headerDiv);
+    });
+
+    const firstDay=new Date(selectedYear,month,1).getDay();
+    const emptyDivs=(firstDay===0?6:firstDay-1);
+    for(let i=0;i<emptyDivs;i++){
+      daysGrid.appendChild(document.createElement("div"));
+    }
+
+    const daysInMonth=new Date(selectedYear,month+1,0).getDate();
+    for(let day=1;day<=daysInMonth;day++){
+      const dayDiv=document.createElement("div");
+dayDiv.className="day";
+
+const key=`${selectedYear}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+const pages = pagesData[key] || 0;
+
+if(heatmapEnabled){
+
+  const intensity = pages / maxPages;
+
+  let color="#fafafa";
+
+  if(pages>0){
+
+    if(intensity < 0.25) color="#c6e48b";
+    else if(intensity < 0.50) color="#7bc96f";
+    else if(intensity < 0.75) color="#239a3b";
+    else color="#196127";
+
+  }
+
+  dayDiv.style.background = color;
+
+}
+dayDiv.title = `${key} : ${pages} pages`;
+      if(isWeekend(selectedYear,month,day)) dayDiv.classList.add("weekend");
+      const todayKey=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      if(key===todayKey) dayDiv.classList.add("today");
+
+      const span=document.createElement("span");
+      span.textContent=day;
+      span.style.cursor="pointer";
+
+      if(commentsYear[key] && commentsYear[key]!="") {
+        const badge = document.createElement("div");
+        badge.className="comment-badge";
+        badge.textContent="Com";
+        dayDiv.appendChild(badge);
+      }
+
+      // ✅ SweetAlert2 multi-line comment modal
+      span.addEventListener("click", async () => {
+
+  const currentText = commentsYear[key] || "";
+
+  if (typeof Swal === "undefined") {
+    const fallbackComment = prompt(`Commentaire du ${key}`, currentText);
+    if (fallbackComment !== null) {
+      commentsYear[key] = fallbackComment.trim();
+      saveData();
+      renderCalendar();
+    }
+    return;
+  }
+
+  const { value: newComment } = await Swal.fire({
+    title: `<span style="color:black">Commentaire du ${key}</span>`,
+    html: `
+      <textarea id="swalTextarea" placeholder="Écrire votre commentaire ici..." 
+        style="
+          width:100%;
+          height:150px;
+          padding:10px;
+          font-size:14px;
+          color:black;
+          border-radius:6px;
+          border:1px solid #ccc;
+          resize:vertical;
+        ">${currentText}</textarea>
+    `,
+    showCancelButton: true,
+    confirmButtonText: 'Enregistrer',
+    cancelButtonText: 'Annuler',
+
+    confirmButtonColor: '#007bff',
+    cancelButtonColor: '#6c757d',
+
+    customClass: {
+      popup: 'swal-reading-popup',
+      confirmButton: 'swal-reading-confirm',
+      cancelButton: 'swal-reading-cancel'
+    },
+
+    buttonsStyling: true,
+
+    didOpen: () => {
+      const textarea = document.getElementById('swalTextarea');
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    },
+
+    preConfirm: () => {
+      const textarea = document.getElementById('swalTextarea');
+      return textarea ? textarea.value : "";
+    },
+
+    allowOutsideClick: false
+  });
+
+  if (newComment !== undefined) {
+    commentsYear[key] = newComment.trim();
+    saveData();
+    renderCalendar();
+  }
+
+});
+
+      const input=document.createElement("input");
+      input.type="number";
+      input.inputMode="numeric";
+      input.min=0;
+      input.value=pagesData[key]||"";
+      input.addEventListener("input",()=>{
+        pagesData[key]=Number(input.value)||0;
+        saveData();
+        updateTotal();
+        let monthTotal=0;
+        for (let d=1; d<=daysInMonth; d++){
+          const k=`${selectedYear}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          monthTotal += pagesData[k] || 0;
+        }
+        monthTotalDiv.textContent=`Total: ${monthTotal}`;
+        updateCharts();
+      });
+
+      dayDiv.appendChild(span);
+      dayDiv.appendChild(input);
+      daysGrid.appendChild(dayDiv);
+    }
+
+    const monthTotalDiv=document.createElement("div");
+    monthTotalDiv.className="month-total";
+    let monthTotal=0;
+    for (let d=1; d<=daysInMonth; d++){
+      const k=`${selectedYear}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      monthTotal += pagesData[k] || 0;
+    }
+    monthTotalDiv.textContent=`Total: ${monthTotal}`;
+    monthDiv.appendChild(daysGrid);
+    monthDiv.appendChild(monthTotalDiv);
+    calendar.appendChild(monthDiv);
+  }
+
+  updateTotal();
+  updateCharts();
+
+  if (selectedYear === now.getFullYear()) {
+    const currentMonthEl = document.querySelectorAll(".month")[now.getMonth()];
+    if (currentMonthEl) currentMonthEl.scrollIntoView({behavior: "auto", block: "start"});
+  }
+}
+
+for(let y=selectedYear-2; y<=selectedYear+2; y++){
+  const option=document.createElement("option");
+  option.value=y;
+  option.text=y;
+  if(y===selectedYear) option.selected=true;
+  yearSelect.appendChild(option);
+}
+yearSelect.addEventListener("change",()=>{ selectedYear = Number(yearSelect.value); renderCalendar(); });
+
+// Comments Modal
+const modal = document.getElementById("commentsModal");
+const closeModal = document.getElementById("closeModal");
+const showCommentsBtn = document.getElementById("showCommentsBtn");
+const commentsList = document.getElementById("commentsList");
+
+showCommentsBtn.addEventListener("click",()=>{
+  commentsList.innerHTML = "";
+  const keys = Object.keys(commentsYear).filter(k => commentsYear[k]);
+  if(keys.length===0){
+    commentsList.textContent = "Aucun commentaire.";
+  } else {
+    keys.sort();
+    keys.forEach(k=>{
+      const entry = document.createElement("div");
+      entry.className="comment-entry";
+      const dateDiv = document.createElement("div");
+      dateDiv.className="comment-date";
+      dateDiv.textContent = k;
+      const textDiv = document.createElement("div");
+      textDiv.textContent = commentsYear[k];
+      entry.appendChild(dateDiv);
+      entry.appendChild(textDiv);
+      commentsList.appendChild(entry);
+    });
+  }
+  modal.style.display="block";
+});
+closeModal.addEventListener("click",()=> modal.style.display="none");
+window.addEventListener("click",(e)=>{ if(e.target==modal) modal.style.display="none"; });
+
+// Scroll to today
+document.getElementById("scrollTodayBtn").addEventListener("click",()=>{
+  const todayEl = document.querySelector(".day.today");
+  if(todayEl) todayEl.scrollIntoView({behavior:"smooth", block:"center"});
+});
+
+const toggleHeatmapBtn = document.getElementById("toggleHeatmapBtn");
+
+function updateHeatmapButton(){
+  toggleHeatmapBtn.textContent = heatmapEnabled ? "Heatmap ON" : "Heatmap OFF";
+}
+
+toggleHeatmapBtn.addEventListener("click",()=>{
+
+  heatmapEnabled = !heatmapEnabled;
+
+  safeStorageSet("heatmapEnabled",heatmapEnabled);
+
+  updateHeatmapButton();
+
+  renderCalendar();
+
+});
+
+updateHeatmapButton();
+
+// Charts
+function getMonthData(y, m){
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const arr = [];
+  for(let d=1; d<=daysInMonth; d++){
+    const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    arr.push(allData[y]?.[key] || 0);
+  }
+  return arr;
+}
+
+function updateCharts(){
+  const thisMonth = now.getMonth();
+  let prevMonth = thisMonth - 1;
+  let prevYear = selectedYear;
+  if(prevMonth<0){ prevMonth=11; prevYear=selectedYear-1; }
+  let beforePrevMonth = prevMonth - 1;
+  let beforePrevYear = prevYear;
+  if(beforePrevMonth<0){ beforePrevMonth=11; beforePrevYear=prevYear-1; }
+
+  const dailyData = getMonthData(selectedYear, thisMonth);
+  const dailyPrevData = getMonthData(prevYear, prevMonth);
+  const dailyBeforePrevData = getMonthData(beforePrevYear, beforePrevMonth);
+  const labelsComparatif = Array.from({length:31}, (_,i)=> i+1);
+
+  if(!lineChart){
+    const lineContainer = document.createElement("div");
+    lineContainer.className="chart-container";
+    lineContainer.style.background = "white";
+    lineContainer.style.borderRadius = "8px";
+    lineContainer.style.padding = "10px";
+    lineContainer.style.margin = "10px";
+    lineContainer.style.boxShadow = "0 2px 6px rgba(0,0,0,0.1)";
+    const canvas = document.createElement("canvas");
+    lineContainer.appendChild(canvas);
+    calendar.appendChild(lineContainer);
+    lineChart = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: labelsComparatif,
+        datasets: [
+          {
+            label: new Date(beforePrevYear,beforePrevMonth).toLocaleString("fr-FR",{month:"long"}),
+            data: dailyBeforePrevData,
+            borderColor: '#1E88E5',
+            fill:false,
+            tension:0.2
+          },
+          {
+            label: new Date(prevYear,prevMonth).toLocaleString("fr-FR",{month:"long"}),
+            data: dailyPrevData,
+            borderColor: '#FB8C00',
+            fill:false,
+            tension:0.2
+          },
+          {
+            label: new Date(selectedYear,thisMonth).toLocaleString("fr-FR",{month:"long"}),
+            data: dailyData,
+            borderColor: '#43A047',
+            fill:false,
+            tension:0.2
+          },
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+  } else {
+    lineChart.data.datasets[0].data = dailyBeforePrevData;
+    lineChart.data.datasets[1].data = dailyPrevData;
+    lineChart.data.datasets[2].data = dailyData;
+    lineChart.update();
+  }
+
+  const monthlyTotals = Array.from({length:12},(_,i)=>{
+    const days = new Date(selectedYear, i+1, 0).getDate();
+    let sum=0;
+    for(let d=1; d<=days; d++){
+      const k=`${selectedYear}-${String(i+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      sum += pagesData[k]||0;
+    }
+    return sum;
+  });
+  const labelsMonth = Array.from({length:12},(_,i)=> new Date(selectedYear,i,1).toLocaleString("fr-FR",{month:"short"}));
+
+  if(!barChart){
+    const barContainer = document.createElement("div");
+    barContainer.className="chart-container";
+    barContainer.style.background = "white";
+    barContainer.style.borderRadius = "8px";
+    barContainer.style.padding = "10px";
+    barContainer.style.margin = "10px";
+    barContainer.style.boxShadow = "0 2px 6px rgba(0,0,0,0.1)";
+    const canvas2 = document.createElement("canvas");
+    barContainer.appendChild(canvas2);
+    calendar.appendChild(barContainer);
+    barChart = new Chart(canvas2, {
+      type: 'bar',
+      data: {
+        labels: labelsMonth,
+        datasets: [{
+          label: 'Pages par mois',
+          data: monthlyTotals,
+          backgroundColor: '#1E88E5'
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  } else {
+    barChart.data.labels = labelsMonth;
+    barChart.data.datasets[0].data = monthlyTotals;
+    barChart.update();
+  }
+}
+
+
+function isIOSLike() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+async function downloadBlob(blob, filename) {
+  try {
+    const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+
+    if (isIOSLike() && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: filename
+      });
+      return true;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return false;
+    console.warn("Partage iOS non disponible, téléchargement classique utilisé:", err);
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return true;
+}
+
+/* ==============================
+BACKUP JSON
+============================== */
+
+const backupMenuBtn = document.getElementById("backupMenuBtn");
+
+backupMenuBtn.addEventListener("click", async ()=>{
+
+  if (typeof Swal === "undefined") {
+    const data = {
+      pagesByYear: allData,
+      commentsByYear: commentsData,
+      readingGoal: safeStorageGet("readingGoal"),
+      dateBackup: new Date().toISOString(),
+      backupVersion: "1.1"
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json;charset=utf-8"});
+    await downloadBlob(blob, "reading-tracker-backup.json");
+    return;
+  }
+
+  await Swal.fire({
+
+    title: "Sauvegarde des données",
+
+    html: `
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button id="swalBackupBtn" style="padding:8px">📥 Backup JSON</button>
+        <button id="swalImportBtn" style="padding:8px">📤 Importer JSON</button>
+      </div>
+    `,
+
+    showConfirmButton:false,
+    showCloseButton:true,
+
+    didOpen: () => {
+
+      const swalBackupBtn = document.getElementById("swalBackupBtn");
+      const swalImportBtn = document.getElementById("swalImportBtn");
+
+      if(swalBackupBtn){
+
+        swalBackupBtn.addEventListener("click", async ()=>{
+
+          const data = {
+            pagesByYear: allData,
+            commentsByYear: commentsData,
+            readingGoal: safeStorageGet("readingGoal"),
+			dateBackup: new Date().toISOString(),
+			backupVersion: "1.0"
+          };
+
+          const json = JSON.stringify(data, null, 2);
+
+          const blob = new Blob([json], {type:"application/json"});
+
+          await downloadBlob(blob, "reading-tracker-backup.json");
+
+          Swal.close();
+
+        });
+
+      }
+
+      if(swalImportBtn){
+
+        swalImportBtn.addEventListener("click",()=>{
+
+          importFile.click();
+
+          Swal.close();
+
+        });
+
+      }
+
+    }
+
+  });
+
+});
+
+/* ==============================
+IMPORT JSON
+============================== */
+
+const importFile = document.getElementById("importFile");
+
+importFile.addEventListener("change",(e)=>{
+
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(evt){
+
+    try{
+
+      const data = JSON.parse(evt.target.result);
+
+      if(data.pagesByYear){
+        safeStorageSet("pagesByYear", JSON.stringify(data.pagesByYear));
+      }
+
+      if(data.commentsByYear){
+        safeStorageSet("commentsByYear", JSON.stringify(data.commentsByYear));
+      }
+
+      if(data.readingGoal){
+        safeStorageSet("readingGoal", data.readingGoal);
+      }
+
+      alert("Import réussi. La page va être rechargée.");
+
+      location.reload();
+
+    }catch(err){
+
+      alert("Fichier JSON invalide.");
+
+    }
+
+  };
+
+  reader.readAsText(file);
+
+});
+
+requestPersistentStorage();
+renderCalendar();
+</script>
+
+<script>
+(function () {
+  if (location.protocol === "file:") {
+    const warning = document.getElementById("fileProtocolWarning");
+    if (warning) warning.style.display = "block";
+  }
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(err => {
+        console.warn("Service Worker non disponible:", err);
+      });
+    });
+  }
+})();
+</script>
+
+</body>
+</html> 
